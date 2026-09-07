@@ -60,6 +60,23 @@ describe("bundle rule options", () => {
             { value: "/a%20b/c%2fd", label: "This path and descendants" },
         ]);
     });
+
+    it("bounds deeply segmented path choices while retaining the full current path", () => {
+        const pathname = `${"/segment".repeat(5000)}/final`;
+        const { pathOptions } = getBundleRuleOptions({
+            url: `https://example.com${pathname}?sort=new#top`,
+            commonMultipartSuffixes: [],
+        });
+
+        expect(pathOptions).toHaveLength(33);
+        expect(pathOptions[0]).toEqual({ value: "", label: "All paths" });
+        expect(pathOptions[1]).toEqual({ value: "/segment", label: "/segment and descendants" });
+        expect(pathOptions[31]).toEqual({
+            value: "/segment".repeat(31),
+            label: `${"/segment".repeat(31)} and descendants`,
+        });
+        expect(pathOptions.at(-1)).toEqual({ value: pathname, label: "This path and descendants" });
+    });
 });
 
 describe("bundle rule entry construction", () => {

@@ -45,7 +45,7 @@ test("browses every configured bundle, including an empty non-first bundle", asy
   await openBundleActions(popup);
 
   const bundleSelect = popup.locator("#bundleSelect");
-  await expect(bundleSelect.locator("option")).toHaveText(["First", "Empty target", "Last"]);
+  await expect(bundleSelect.locator("option")).toHaveText(["First", "Empty target", "Last", "New bundle…"]);
   await bundleSelect.selectOption("1");
   await expect(popup.locator("#bundleRuleSelect option")).toHaveCount(0);
   await expect(popup.locator("#removeBundleAction")).toBeDisabled();
@@ -63,8 +63,10 @@ test("shows the bundle disclosure empty state when no bundles are configured", a
   const popup = await openPopupFor({ context, extensionId, extensionApi }, targetUrl);
   await openBundleActions(popup);
 
-  await expect(popup.locator("#bundleSelect")).toBeDisabled();
-  await expect(popup.locator("#bundleColor")).toHaveText("No custom bundles yet.");
+  await expect(popup.locator("#bundleSelect")).toHaveValue("new");
+  await expect(popup.getByLabel("Bundle name", { exact: true })).toBeVisible();
+  await expect(popup.locator("#bundleHostScope")).toBeEnabled();
+  await expect(popup.locator("#bundleColor")).toContainText("first rule");
   await expect(popup.locator("#applyBundleAction")).toBeDisabled();
   await expect(popup.locator("#removeBundleAction")).toBeDisabled();
 });
@@ -326,4 +328,72 @@ test("treats unapplied raw bundle JSON as dirty during an external update", asyn
   await settings.locator("#useStoredBundles").click();
   await expect(settings.locator("#bundleConflict")).toBeHidden();
   await expect(raw).toHaveValue(/From popup/);
+});
+
+
+for (const scope of [
+  { host: "docs.example.test", path: "", entry: "docs.example.test" },
+  { host: "example.test", path: "", entry: "example.test" },
+  { host: "example.test", path: "/guide", entry: "example.test/guide" },
+  { host: "docs.example.test", path: "/guide/start", entry: "docs.example.test/guide/start" },
+]) {
+  test(`creates a bundle from ${scope.entry} and adds a different hostname without Settings`, async ({ context, extensionId, extensionApi, httpServer }) => {
+    const firstUrl = httpServer.urlFor("docs.example.test", "/guide/start?view=all#notes");
+    await openHttpPage(context, firstUrl);
+    const popup = await openPopupFor({ context, extensionId, extensionApi }, firstUrl);
+    await openBundleActions(popup);
+    await popup.getByLabel("Bundle name", { exact: true }).fill(" Research ");
+    await popup.locator("#bundleHostScope").selectOption(scope.host);
+    await popup.locator("#bundlePathScope").selectOption(scope.path);
+    await expect(popup.locator("#bundleRulePreview")).toHaveText(`Rule: ${scope.entry}`);
+    await popup.getByRole("button", { name: "Create bundle", exact: true }).click();
+    await expect(popup.locator("#popupFeedback")).toContainText("Bundle Research created");
+    await expect.poll(async () => (await extensionApi.getStorage()).customDomainGroups).toEqual([
+      { title: "Research", domains: [scope.entry] },
+    ]);
+    await expect(popup.locator("#bundleSelect")).toHaveValue("0");
+    await expect(popup.getByLabel("Bundle name", { exact: true })).toBeHidden();
+    const [single] = await extensionApi.tabsByUrls([firstUrl]);
+    expect(single.groupId).toBe(noGroupId);
+    await popup.close();
+
+    const secondUrl = httpServer.urlFor("other.example.test", "/notes");
+    await openHttpPage(context, secondUrl);
+    const reopened = await openPopupFor({ context, extensionId, extensionApi }, secondUrl);
+    await openBundleActions(reopened);
+    await expect(reopened.locator("#bundleSelect")).toHaveValue("0");
+    await reopened.getByRole("button", { name: "Add rule", exact: true }).click();
+    await expect(reopened.locator("#popupFeedback")).toContainText("Rule added to Research");
+    await expect.poll(async () => (await extensionApi.getStorage()).customDomainGroups?.[0]?.domains).toEqual([
+      scope.entry, "other.example.test",
+    ]);
+    await expect.poll(async () => {
+      const [first, second] = await extensionApi.tabsByUrls([firstUrl, secondUrl]);
+      return first?.groupId !== noGroupId && first?.groupId === second?.groupId;
+    }).toBe(true);
+    const [first] = await extensionApi.tabsByUrls([firstUrl]);
+    expect(await extensionApi.groupById(first.groupId)).toMatchObject({ title: `${managedPrefix}Research` });
+  });
+}
+
+test("validates a new bundle name and preserves existing bundles when creating", async ({ context, extensionId, extensionApi, httpServer }) => {
+  const existing = { title: "Existing", color: "purple", domains: ["keep.example"], future: { keep: true } };
+  await setBundles(extensionApi, [existing]);
+  const url = httpServer.urlFor("docs.example.test", "/guide");
+  await openHttpPage(context, url);
+  const popup = await openPopupFor({ context, extensionId, extensionApi }, url);
+  await openBundleActions(popup);
+  await popup.locator("#bundleSelect").selectOption("new");
+  const create = popup.getByRole("button", { name: "Create bundle", exact: true });
+  await expect(create).toBeDisabled();
+  await popup.getByLabel("Bundle name", { exact: true }).fill(" Existing ");
+  await expect(create).toBeDisabled();
+  await expect(popup.locator("#bundleActionStatus")).toContainText("already uses that name");
+  await popup.getByLabel("Bundle name", { exact: true }).fill("Second");
+  await create.click();
+  await expect(popup.locator("#popupFeedback")).toContainText("Bundle Second created");
+  await expect.poll(async () => (await extensionApi.getStorage()).customDomainGroups).toEqual([
+    existing, { title: "Second", domains: ["docs.example.test"] },
+  ]);
+  await expect(popup.locator("#bundleSelect")).toHaveValue("1");
 });

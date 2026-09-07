@@ -17,6 +17,84 @@ function harness(groups = []) {
 const snapshot = (groups) => JSON.stringify(groups);
 
 describe("bundle mutation service", () => {
+    it.each([{ groups: [] }, { groups: [{ title: "Existing", domains: ["other.example"], color: "blue", future: { keep: true } }] }])("creates a seeded bundle atomically while preserving existing groups: %j", async ({ groups }) => {
+        const h = harness(groups);
+        const nextGroups = [...groups, { title: "Research", domains: ["example.com/docs"] }];
+        const result = await h.service.update({ operation: "create", title: "  Research  ", entry: " EXAMPLE.com/Docs/ ", expectedBundlesSnapshot: snapshot(groups) });
+
+        expect(result).toEqual({ ok: true, status: "created", entry: "example.com/docs", bundleIndex: groups.length, bundlesSnapshot: snapshot(nextGroups) });
+        expect(h.navigatorRef.locks.request).toHaveBeenCalledWith("sumtabs:ignored-hostnames-storage", expect.any(Function));
+        expect(h.chromeApi.storage.sync.set).toHaveBeenCalledExactlyOnceWith({ customDomainGroups: nextGroups });
+        expect(h.getStored()).toEqual({ customDomainGroups: nextGroups, futureSetting: { keep: true } });
+        expect(h.settingsState.reload).toHaveBeenCalledBefore(h.enqueueForceReevaluation);
+    });
+
+    it.each([undefined, null, 42, {}, "", " \t\n "])("rejects invalid creation title %j without writing", async (title) => {
+        const h = harness();
+        await expect(h.service.update({ operation: "create", title, entry: "example.com", expectedBundlesSnapshot: "[]" }))
+            .resolves.toMatchObject({ ok: false, status: "invalid-title" });
+        expect(h.chromeApi.storage.sync.set).not.toHaveBeenCalled();
+        expect(h.settingsState.reload).not.toHaveBeenCalled();
+    });
+
+    it("rejects duplicate trimmed titles while allowing different case", async () => {
+        const groups = [{ title: " Work ", domains: ["other.example"] }];
+        const h = harness(groups);
+        await expect(h.service.update({ operation: "create", title: "  Work  ", entry: "example.com", expectedBundlesSnapshot: snapshot(groups) }))
+            .resolves.toMatchObject({ ok: false, status: "duplicate-title" });
+        expect(h.chromeApi.storage.sync.set).not.toHaveBeenCalled();
+        await expect(h.service.update({ operation: "create", title: "work", entry: "example.com", expectedBundlesSnapshot: snapshot(groups) }))
+            .resolves.toMatchObject({ ok: true, status: "created", bundleIndex: 1 });
+        expect(h.getStored().customDomainGroups).toEqual([...groups, { title: "work", domains: ["example.com"] }]);
+    });
+
+    it("rejects canonical rule ownership conflicts without creating a partial bundle", async () => {
+        const groups = [{ title: "Existing", domains: ["bücher.de/Docs/*"] }];
+        const h = harness(groups);
+        await expect(h.service.update({ operation: "create", title: "Research", entry: "XN--BCHER-KVA.DE/docs/", expectedBundlesSnapshot: snapshot(groups) }))
+            .resolves.toMatchObject({ ok: false, status: "duplicate-rule", entry: "xn--bcher-kva.de/docs", owners: [{ groupIndex: 0, domainIndex: 0 }] });
+        expect(h.chromeApi.storage.sync.set).not.toHaveBeenCalled();
+        expect(h.getStored().customDomainGroups).toEqual(groups);
+    });
+
+    it("checks the creation snapshot after acquiring the lock, rejecting a competing save", async () => {
+        const h = harness();
+        let enterLock;
+        h.navigatorRef.locks.request.mockImplementationOnce((_name, callback) => new Promise((resolve, reject) => {
+            enterLock = () => Promise.resolve(callback()).then(resolve, reject);
+        }));
+        const pending = h.service.update({ operation: "create", title: "Research", entry: "example.com", expectedBundlesSnapshot: "[]" });
+        const competingGroups = [{ title: "Other", domains: ["other.example"] }];
+        await h.chromeApi.storage.sync.set({ customDomainGroups: competingGroups });
+        h.chromeApi.storage.sync.set.mockClear();
+        expect(enterLock).toBeTypeOf("function");
+        enterLock();
+        await expect(pending).resolves.toEqual({ ok: false, status: "stale-bundles" });
+        expect(h.chromeApi.storage.sync.set).not.toHaveBeenCalled();
+        expect(h.getStored().customDomainGroups).toEqual(competingGroups);
+    });
+
+    it.each(["get", "set"])("reports creation storage %s failure without creating a partial bundle", async (method) => {
+        const h = harness();
+        h.chromeApi.storage.sync[method].mockRejectedValueOnce(new Error("sync unavailable"));
+        await expect(h.service.update({ operation: "create", title: "Research", entry: "example.com", expectedBundlesSnapshot: "[]" }))
+            .resolves.toMatchObject({ ok: false, status: "storage-error" });
+        expect(h.getStored().customDomainGroups).toEqual([]);
+        expect(h.settingsState.reload).not.toHaveBeenCalled();
+        expect(h.enqueueForceReevaluation).not.toHaveBeenCalled();
+    });
+
+    it.each(["reload", "reevaluate"])("retains the created bundle identity when %s fails after saving", async (failure) => {
+        const h = harness();
+        const failingCall = failure === "reload" ? h.settingsState.reload : h.enqueueForceReevaluation;
+        failingCall.mockRejectedValueOnce(new Error("tabs unavailable"));
+        const nextGroups = [{ title: "Research", domains: ["example.com"] }];
+        await expect(h.service.update({ operation: "create", title: "Research", entry: "example.com", expectedBundlesSnapshot: "[]" }))
+            .resolves.toEqual({ ok: false, status: "saved-reevaluation-failed", entry: "example.com", bundleIndex: 0, bundlesSnapshot: snapshot(nextGroups), error: "Error: tabs unavailable" });
+        expect(h.getStored().customDomainGroups).toEqual(nextGroups);
+        expect(h.chromeApi.storage.sync.set).toHaveBeenCalledOnce();
+    });
+
     it("adds a canonical rule under the shared writer lock, reloads settings, and reevaluates", async () => {
         const groups = [{ title: "Work", domains: [], color: "blue", future: 7 }];
         const h = harness(groups);

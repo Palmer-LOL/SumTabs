@@ -6,6 +6,9 @@ import {
 import { isWebUrl, safeParseUrl } from "./urls.js";
 import { canonicalizeDomainEntry, getCanonicalBundleEntryOwners } from "../settings/validation.js";
 
+// Keep the picker bounded: All paths, up to 31 leading prefixes, and the full path.
+const MAX_LEADING_PATH_PREFIXES = 31;
+
 const unsupportedOptions = () => ({
     supported: false,
     hostname: "",
@@ -46,9 +49,17 @@ export function getBundleRuleOptions({ url, commonMultipartSuffixes } = {}) {
 
     const pathOptions = [{ value: "", label: "All paths" }];
     const segments = parsedUrl.pathname.split("/").filter(Boolean);
+    const candidates = [];
+    let candidate = "";
+    for (let index = 0; index < Math.min(segments.length, MAX_LEADING_PATH_PREFIXES); index += 1) {
+        candidate += `/${segments[index]}`;
+        candidates.push(candidate);
+    }
+    if (segments.length > MAX_LEADING_PATH_PREFIXES) {
+        candidates.push(`/${segments.join("/")}`);
+    }
     const prefixes = [];
-    for (let index = 0; index < segments.length; index += 1) {
-        const candidate = `/${segments.slice(0, index + 1).join("/")}`;
+    for (const candidate of candidates) {
         const built = buildBundleRuleEntry({ hostname, pathPrefix: candidate });
         if (!built.valid) continue;
         const canonicalPath = built.canonicalEntry.slice(hostname.length);

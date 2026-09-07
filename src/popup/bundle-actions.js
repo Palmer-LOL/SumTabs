@@ -20,18 +20,25 @@ function fillSelect(select, options, preferredValue, { selectFirst = false } = {
 		select.value = String(preferredValue);
 	} else if (selectFirst && options.length > 0) {
 		select.value = String(options[0].value);
+	} else {
+		select.value = "";
 	}
 }
 
 function resultMessage(response, operation, title) {
 	switch (response?.status) {
+		case "created": return `Bundle ${title} created with its first rule. Open tabs have been reorganized.`;
+		case "invalid-title": return "Enter a bundle name.";
+		case "duplicate-title": return "A bundle already uses that name. Choose another name.";
 		case "added": return `Rule added to ${title}. Open tabs have been reorganized.`;
 		case "removed": return `Rule removed from ${title}. Open tabs have been reorganized.`;
 		case "already-present": return `That rule is already in ${title}.`;
 		case "not-present": return `That rule is no longer in ${title}.`;
 		case "duplicate-rule": return "That exact rule belongs to another bundle.";
 		case "stale-bundles": return "Bundles changed in Settings. The latest version is shown.";
-		case "saved-reevaluation-failed": return `Rule ${operation === "add" ? "added" : "removed"}, but open tabs could not be reorganized.`;
+		case "saved-reevaluation-failed": return operation === "create"
+			? `Bundle ${title} created, but open tabs could not be reorganized.`
+			: `Rule ${operation === "add" ? "added" : "removed"}, but open tabs could not be reorganized.`;
 		case "invalid-rule": return "That rule is not valid.";
 		default: return response?.error || "Could not update the bundle rule. Try again.";
 	}
@@ -51,6 +58,7 @@ export function createBundleActions({ chromeApi, elements, announce, refresh }) 
 	let selectedPath = "";
 	let selectedRule = "";
 	let requireBundleSelection = false;
+	let createdSelection = null;
 
 	function readSelections() {
 		selectedBundle = elements.bundleSelect.value || selectedBundle;
@@ -65,40 +73,56 @@ export function createBundleActions({ chromeApi, elements, announce, refresh }) 
 		const bundles = Array.isArray(context?.settings?.customDomainGroups)
 			? context.settings.customDomainGroups
 			: [];
+		if (createdSelection) {
+			// Never reuse an index if another writer changed the array after creation.
+			const matches = JSON.stringify(bundles) === createdSelection.bundlesSnapshot;
+			requireBundleSelection = !matches;
+			selectedBundle = matches ? String(createdSelection.bundleIndex) : "";
+			createdSelection = null;
+		}
 		elements.card.hidden = false;
 		elements.card.setAttribute("aria-busy", String(busy));
 
 		const bundleOptions = bundles.map((bundle, index) => ({
 			value: index, label: bundleTitle(bundle, index),
 		}));
+		bundleOptions.push({ value: "new", label: "New bundle…" });
 		if (requireBundleSelection) {
 			bundleOptions.unshift({ value: "", label: "Choose a bundle" });
 		}
 		fillSelect(elements.bundleSelect, bundleOptions, requireBundleSelection ? "" : selectedBundle, { selectFirst: true });
 		selectedBundle = elements.bundleSelect.value;
-		const bundleIndex = selectedBundle === "" ? -1 : Number(selectedBundle);
-		const selected = bundles[bundleIndex];
-		elements.bundleSelect.disabled = busy || bundles.length === 0;
-		elements.bundleColor.textContent = selected
-			? `Color: ${String(selected.color || "grey")}`
+		const creating = selectedBundle === "new";
+		const bundleIndex = creating ? bundles.length : selectedBundle === "" ? -1 : Number(selectedBundle);
+		const title = elements.name.value.trim();
+		const selected = creating ? { title: title || "New bundle", domains: [] } : bundles[bundleIndex];
+		elements.bundleSelect.disabled = busy;
+		elements.nameField.hidden = !creating;
+		elements.name.disabled = busy;
+		elements.apply.textContent = creating ? "Create bundle" : "Add rule";
+		const color = String(selected?.color ?? "grey").trim().toLowerCase() || "grey";
+		elements.bundleColor.textContent = creating
+			? "Choose the first rule for your new bundle."
+			: selected
+			? `Color: ${color}`
 			: bundles.length ? "Choose a bundle to view its rules." : "No custom bundles yet.";
 		elements.bundleColor.style.setProperty?.(
 			"--bundle-color",
-			BUNDLE_COLORS[selected?.color] ?? BUNDLE_COLORS.grey,
+			BUNDLE_COLORS[color] ?? BUNDLE_COLORS.grey,
 		);
 
 		const rules = Array.isArray(selected?.domains) ? selected.domains : [];
 		fillSelect(elements.ruleSelect, rules.map((rule) => ({ value: rule, label: rule })), selectedRule);
 		selectedRule = elements.ruleSelect.value;
 		elements.ruleSelect.disabled = busy || rules.length === 0;
-		elements.remove.disabled = busy || !selected || !selectedRule;
+		elements.remove.disabled = busy || creating || !selected || !selectedRule;
 
 		const options = getBundleRuleOptions({
 			url: context?.url,
 			commonMultipartSuffixes: context?.settings?.commonMultipartSuffixes,
 		});
-		fillSelect(elements.hostScope, options.hostOptions ?? [], selectedHost || options.hostname);
-		fillSelect(elements.pathScope, options.pathOptions ?? [], selectedPath);
+		fillSelect(elements.hostScope, options.hostOptions ?? [], selectedHost || options.hostname, { selectFirst: true });
+		fillSelect(elements.pathScope, options.pathOptions ?? [], selectedPath, { selectFirst: true });
 		selectedHost = elements.hostScope.value;
 		selectedPath = elements.pathScope.value;
 		elements.hostScope.disabled = busy || !options.supported || !selected;
@@ -114,7 +138,9 @@ export function createBundleActions({ chromeApi, elements, announce, refresh }) 
 		if (options.supported && built.valid && selected) {
 			const preview = previewBundleRule({
 				url: context.url,
-				settings: context.settings,
+				settings: creating
+					? { ...context.settings, customDomainGroups: [...bundles, selected] }
+					: context.settings,
 				bundleIndex,
 				entry: built.canonicalEntry,
 			});
@@ -133,6 +159,13 @@ export function createBundleActions({ chromeApi, elements, announce, refresh }) 
 					: `The rule can be saved, but this URL will still resolve to ${winningBundle}.`;
 			}
 		}
+		if (creating && !title) {
+			message = "Enter a bundle name, then choose its first rule.";
+			elements.apply.disabled = true;
+		} else if (creating && bundles.some((bundle) => String(bundle?.title ?? "").trim() === title)) {
+			message = "A bundle already uses that name. Choose another name.";
+			elements.apply.disabled = true;
+		}
 		const hostname = options.hostname;
 		const ignored = (context?.settings?.ignoredHostnames ?? []).map(String).map((v) => v.toLowerCase()).includes(hostname);
 		if (context?.activeTab?.pinned) message += " This pinned tab stays untouched.";
@@ -150,12 +183,15 @@ export function createBundleActions({ chromeApi, elements, announce, refresh }) 
 		if (busy || !context) return;
 		if (operation === "add" ? elements.apply.disabled : elements.remove.disabled) return;
 		readSelections();
+		if (operation === "add" && selectedBundle === "new") operation = "create";
+		const title = elements.name.value.trim();
 		const bundleIndex = selectedBundle === "" ? -1 : Number(selectedBundle);
 		const bundles = Array.isArray(context.settings?.customDomainGroups) ? context.settings.customDomainGroups : [];
-		const built = operation === "add"
+		const built = operation !== "remove"
 			? buildBundleRuleEntry({ hostname: selectedHost, pathPrefix: selectedPath })
 			: { valid: Boolean(selectedRule), canonicalEntry: selectedRule };
-		if (!Number.isInteger(bundleIndex) || !bundles[bundleIndex] || !built.valid) return;
+		if (!built.valid || (operation === "create" ? !title : !Number.isInteger(bundleIndex) || !bundles[bundleIndex])) return;
+		const targetTitle = operation === "create" ? title : bundleTitle(bundles[bundleIndex], bundleIndex);
 		busy = true;
 		render(context);
 		let response;
@@ -163,7 +199,7 @@ export function createBundleActions({ chromeApi, elements, announce, refresh }) 
 			response = await chromeApi.runtime.sendMessage({
 				type: "sumtabs:update-bundle-rule",
 				operation,
-				bundleIndex,
+				...(operation === "create" ? { title } : { bundleIndex }),
 				expectedBundlesSnapshot: JSON.stringify(bundles),
 				entry: built.canonicalEntry,
 			});
@@ -175,13 +211,19 @@ export function createBundleActions({ chromeApi, elements, announce, refresh }) 
 			return;
 		}
 
-		announce(resultMessage(response, operation, bundleTitle(bundles[bundleIndex], bundleIndex)));
+		announce(resultMessage(response, operation, targetTitle));
 		if (response?.status === "stale-bundles") requireBundleSelection = true;
+		if (operation === "create" && Number.isInteger(response?.bundleIndex) && response?.bundlesSnapshot) {
+			createdSelection = response;
+			elements.name.value = "";
+			selectedRule = "";
+			elements.ruleSelect.value = "";
+		}
 		try {
 			await refresh();
 		} catch (error) {
 			console.error("Bundle rule updated but popup refresh failed", error);
-			announce(`${resultMessage(response, operation, bundleTitle(bundles[bundleIndex], bundleIndex))} The popup view could not refresh.`);
+			announce(`${resultMessage(response, operation, targetTitle)} The popup view could not refresh.`);
 		} finally {
 			busy = false;
 			render(context);
@@ -195,6 +237,7 @@ export function createBundleActions({ chromeApi, elements, announce, refresh }) 
 			elements.ruleSelect.value = "";
 			render(context);
 		});
+		elements.name.addEventListener("input", () => render(context));
 		for (const select of [elements.hostScope, elements.pathScope, elements.ruleSelect]) {
 			select.addEventListener("change", () => render(context));
 		}

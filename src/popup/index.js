@@ -33,6 +33,8 @@ function cacheElements(documentRef) {
 			card: documentRef.getElementById("bundleActionsCard"),
 			bundleSelect: documentRef.getElementById("bundleSelect"),
 			bundleColor: documentRef.getElementById("bundleColor"),
+			nameField: documentRef.getElementById("bundleNameField"),
+			name: documentRef.getElementById("bundleName"),
 			hostScope: documentRef.getElementById("bundleHostScope"),
 			pathScope: documentRef.getElementById("bundlePathScope"),
 			preview: documentRef.getElementById("bundleRulePreview"),

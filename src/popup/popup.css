@@ -90,12 +90,17 @@
   font-weight: 600;
 }
 
+.popup__field[hidden] {
+  display: none;
+}
+
 .popup__scope-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--spacing-sm);
 }
 
+.popup__input,
 .popup__select {
   width: 100%;
   min-width: 0;

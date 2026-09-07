@@ -78,6 +78,9 @@
 					<label class="popup__field">Bundle
 						<select class="popup__select" id="bundleSelect" aria-describedby="bundleColor bundleActionStatus"></select>
 					</label>
+					<label class="popup__field" id="bundleNameField" hidden>Bundle name
+						<input class="popup__input" id="bundleName" type="text" autocomplete="off" aria-describedby="bundleActionStatus" required>
+					</label>
 					<div class="popup__bundle-color settings__small-text" id="bundleColor"></div>
 					<div class="popup__scope-grid">
 						<label class="popup__field">Host scope
@@ -94,7 +97,7 @@
 					</label>
 					<button class="button button--danger-secondary" id="removeBundleAction" type="button">Remove selected rule</button>
 					<div class="settings__small-text" id="bundleActionStatus" role="status" aria-live="polite"></div>
-					<button class="button button--link" id="openBundleSettings" type="button">Create or fully edit bundles in Settings</button>
+					<button class="button button--link" id="openBundleSettings" type="button">Edit bundle details in Settings</button>
 				</div>
 			</details>
 
