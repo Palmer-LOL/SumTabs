@@ -108,7 +108,7 @@ describe("bundle popup actions", () => {
 describe("creating bundles from the popup", () => {
 	const empty = { ...context, settings: { ...context.settings, customDomainGroups: [] } };
 
-	it("offers creation with no bundles, then selects the saved bundle and accepts another scope", async () => {
+	it("selects a newly saved bundle even if its properties are returned in another order", async () => {
 		let actions;
 		const groups = [{ title: "Research", domains: ["example.com/projects"] }];
 		const refreshed = { ...empty, settings: { ...empty.settings, customDomainGroups: groups } };
@@ -123,7 +123,10 @@ describe("creating bundles from the popup", () => {
 		h.elements.hostScope.value = "example.com"; h.elements.pathScope.value = "/projects";
 		await h.elements.pathScope.emit("change");
 		expect(h.elements.apply.textContent).toBe("Create bundle");
-		h.sendMessage.mockResolvedValueOnce({ ok: true, status: "created", bundleIndex: 0, bundlesSnapshot: JSON.stringify(groups) });
+		h.sendMessage.mockResolvedValueOnce({
+			ok: true, status: "created", bundleIndex: 0,
+			bundlesSnapshot: '[{"domains":["example.com/projects"],"title":"Research"}]',
+		});
 		await h.elements.apply.emit("click");
 		expect(h.sendMessage).toHaveBeenCalledWith({ type: "sumtabs:update-bundle-rule", operation: "create", title: "Research", entry: "example.com/projects", expectedBundlesSnapshot: "[]" });
 		expect(h.elements.bundleSelect.value).toBe("0");
@@ -172,10 +175,16 @@ describe("creating bundles from the popup", () => {
 
 	it("does not select a newly created index after another writer changes the saved snapshot", async () => {
 		let actions;
-		const groups = [{ title: "Research", domains: ["docs.example.com"] }];
-		const h = setup({ refresh: async () => actions.render(context) }); ({ actions } = h);
+		const refreshed = { ...empty, settings: { ...empty.settings, customDomainGroups: [
+			{ title: "Other", domains: ["other.example.com"] },
+			{ title: "Research", domains: ["docs.example.com"] },
+		] } };
+		const h = setup({ refresh: async () => actions.render(refreshed) }); ({ actions } = h);
 		actions.render(empty); h.elements.name.value = "Research"; await h.elements.name.emit("input");
-		h.sendMessage.mockResolvedValueOnce({ ok: true, status: "created", bundleIndex: 0, bundlesSnapshot: JSON.stringify(groups) });
+		h.sendMessage.mockResolvedValueOnce({
+			ok: true, status: "created", bundleIndex: 0,
+			bundlesSnapshot: '[{"domains":["docs.example.com"],"title":"Research"}]',
+		});
 		await h.elements.apply.emit("click");
 		expect(h.elements.bundleSelect.value).toBe("");
 		expect(h.elements.apply.disabled).toBe(true);

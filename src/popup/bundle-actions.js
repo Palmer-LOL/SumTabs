@@ -3,6 +3,7 @@ import {
 	getBundleRuleOptions,
 	previewBundleRule,
 } from "../core/bundle-rule-options.js";
+import { serializeBundleSnapshot } from "../core/bundle-snapshot.js";
 
 function bundleTitle(bundle, index) {
 	return String(bundle?.title ?? "").trim() || `Untitled bundle ${index + 1}`;
@@ -75,7 +76,7 @@ export function createBundleActions({ chromeApi, elements, announce, refresh }) 
 			: [];
 		if (createdSelection) {
 			// Never reuse an index if another writer changed the array after creation.
-			const matches = JSON.stringify(bundles) === createdSelection.bundlesSnapshot;
+			const matches = serializeBundleSnapshot(bundles) === createdSelection.bundlesSnapshot;
 			requireBundleSelection = !matches;
 			selectedBundle = matches ? String(createdSelection.bundleIndex) : "";
 			createdSelection = null;

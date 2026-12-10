@@ -1,3 +1,4 @@
+import { serializeBundleSnapshot } from "../core/bundle-snapshot.js";
 import {
     canonicalizeDomainEntry,
     getCanonicalBundleEntryOwners,
@@ -81,7 +82,7 @@ export function createBundleMutationService({
                 const nextGroups = structuredClone(groups);
                 if (creating) {
                     nextGroups.push({ title, domains: [entry] });
-                    createdIdentity = { bundleIndex: groups.length, bundlesSnapshot: JSON.stringify(nextGroups) };
+                    createdIdentity = { bundleIndex: groups.length, bundlesSnapshot: serializeBundleSnapshot(nextGroups) };
                 } else if (message.operation === "add") {
                     nextGroups[message.bundleIndex].domains.push(entry);
                 } else {

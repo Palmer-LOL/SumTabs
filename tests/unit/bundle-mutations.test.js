@@ -20,9 +20,10 @@ describe("bundle mutation service", () => {
     it.each([{ groups: [] }, { groups: [{ title: "Existing", domains: ["other.example"], color: "blue", future: { keep: true } }] }])("creates a seeded bundle atomically while preserving existing groups: %j", async ({ groups }) => {
         const h = harness(groups);
         const nextGroups = [...groups, { title: "Research", domains: ["example.com/docs"] }];
-        const result = await h.service.update({ operation: "create", title: "  Research  ", entry: " EXAMPLE.com/Docs/ ", expectedBundlesSnapshot: snapshot(groups) });
+        const { bundlesSnapshot, ...result } = await h.service.update({ operation: "create", title: "  Research  ", entry: " EXAMPLE.com/Docs/ ", expectedBundlesSnapshot: snapshot(groups) });
 
-        expect(result).toEqual({ ok: true, status: "created", entry: "example.com/docs", bundleIndex: groups.length, bundlesSnapshot: snapshot(nextGroups) });
+        expect(result).toEqual({ ok: true, status: "created", entry: "example.com/docs", bundleIndex: groups.length });
+        expect(JSON.parse(bundlesSnapshot)).toEqual(nextGroups);
         expect(h.navigatorRef.locks.request).toHaveBeenCalledWith("sumtabs:ignored-hostnames-storage", expect.any(Function));
         expect(h.chromeApi.storage.sync.set).toHaveBeenCalledExactlyOnceWith({ customDomainGroups: nextGroups });
         expect(h.getStored()).toEqual({ customDomainGroups: nextGroups, futureSetting: { keep: true } });
@@ -89,8 +90,9 @@ describe("bundle mutation service", () => {
         const failingCall = failure === "reload" ? h.settingsState.reload : h.enqueueForceReevaluation;
         failingCall.mockRejectedValueOnce(new Error("tabs unavailable"));
         const nextGroups = [{ title: "Research", domains: ["example.com"] }];
-        await expect(h.service.update({ operation: "create", title: "Research", entry: "example.com", expectedBundlesSnapshot: "[]" }))
-            .resolves.toEqual({ ok: false, status: "saved-reevaluation-failed", entry: "example.com", bundleIndex: 0, bundlesSnapshot: snapshot(nextGroups), error: "Error: tabs unavailable" });
+        const { bundlesSnapshot, ...result } = await h.service.update({ operation: "create", title: "Research", entry: "example.com", expectedBundlesSnapshot: "[]" });
+        expect(result).toEqual({ ok: false, status: "saved-reevaluation-failed", entry: "example.com", bundleIndex: 0, error: "Error: tabs unavailable" });
+        expect(JSON.parse(bundlesSnapshot)).toEqual(nextGroups);
         expect(h.getStored().customDomainGroups).toEqual(nextGroups);
         expect(h.chromeApi.storage.sync.set).toHaveBeenCalledOnce();
     });
