@@ -12,7 +12,10 @@
 	</head>
 	<body class="page popup">
 		<header class="popup__header">
-			<h1 class="popup__title">SumTabs</h1>
+			<h1 class="popup__title">
+				<img class="brand-icon" src="../../assets/icons/48.png" width="26" height="26" alt="" />
+				SumTabs
+			</h1>
 
 			<div
 				class="popup__header-actions"
@@ -47,59 +50,20 @@
 		></div>
 
 		<main class="popup__sections">
-			<details class="popup__section" id="statusCard" open>
-				<summary class="popup__section-summary" id="currentTabHeading">
-					Current tab
-				</summary>
-				<div class="popup__section-content">
-					<div class="popup__status-row">
-						<div class="popup__status-label">Hostname</div>
-						<div class="popup__status-value" id="activeHostname">
-							Loading…
-						</div>
+			<section class="popup__current-tab" aria-labelledby="currentTabHeading">
+				<h2 class="popup__current-tab-heading" id="currentTabHeading">Current tab</h2>
+				<dl class="popup__tab-details">
+					<div>
+						<dt class="popup__status-label">Hostname</dt>
+						<dd class="popup__status-value" id="activeHostname">Loading…</dd>
 					</div>
-
-					<div class="popup__status-row">
-						<div class="popup__status-label">Grouped as</div>
-						<div class="popup__status-value" id="groupingTarget">
-							Loading…
-						</div>
+					<div>
+						<dt class="popup__status-label">Rule target</dt>
+						<dd class="popup__status-value" id="groupingTarget">Loading…</dd>
 					</div>
-
-					<div class="settings__small-text" id="groupingExplanation">
-						Checking this tab’s grouping status…
-					</div>
-				</div>
-			</details>
-
-			<details class="popup__section" id="bundleActionsCard" aria-busy="false">
-				<summary class="popup__section-summary">Custom bundles</summary>
-				<div class="popup__section-content">
-					<label class="popup__field">Bundle
-						<select class="popup__select" id="bundleSelect" aria-describedby="bundleColor bundleActionStatus"></select>
-					</label>
-					<label class="popup__field" id="bundleNameField" hidden>Bundle name
-						<input class="popup__input" id="bundleName" type="text" autocomplete="off" aria-describedby="bundleActionStatus" required>
-					</label>
-					<div class="popup__bundle-color settings__small-text" id="bundleColor"></div>
-					<div class="popup__scope-grid">
-						<label class="popup__field">Host scope
-							<select class="popup__select" id="bundleHostScope" aria-describedby="bundleRulePreview"></select>
-						</label>
-						<label class="popup__field">Path scope
-							<select class="popup__select" id="bundlePathScope" aria-describedby="bundleRulePreview"></select>
-						</label>
-					</div>
-					<code class="popup__rule-preview" id="bundleRulePreview"></code>
-					<button class="button button--primary" id="applyBundleAction" type="button">Add rule</button>
-					<label class="popup__field">Stored rules
-						<select class="popup__select popup__rule-list" id="bundleRuleSelect" size="4" aria-describedby="bundleActionStatus"></select>
-					</label>
-					<button class="button button--danger-secondary" id="removeBundleAction" type="button">Remove selected rule</button>
-					<div class="settings__small-text" id="bundleActionStatus" role="status" aria-live="polite"></div>
-					<button class="button button--link" id="openBundleSettings" type="button">Edit bundle details in Settings</button>
-				</div>
-			</details>
+				</dl>
+				<p class="settings__small-text popup__grouping-note" id="groupingExplanation"></p>
+			</section>
 
 			<details
 				class="popup__section"
@@ -111,15 +75,9 @@
 					class="popup__section-summary"
 					id="siteHandlingHeading"
 				>
-					Change how this site is handled
+					Site rules
 				</summary>
 				<div class="popup__section-content">
-					<div
-						class="settings__small-text popup__section-description"
-					>
-						Adjust grouping rules for the active site.
-					</div>
-
 					<div
 						class="popup__status-row popup__toggle-row"
 						id="ignoreActionRow"
@@ -249,8 +207,39 @@
 				</div>
 			</details>
 
+			<details class="popup__section" id="bundleActionsCard" aria-busy="false">
+				<summary class="popup__section-summary">Custom bundles</summary>
+				<div class="popup__section-content popup__bundle-content">
+					<label class="popup__field">Bundle
+						<select class="popup__select" id="bundleSelect" aria-describedby="bundleColor bundleActionStatus"></select>
+					</label>
+					<label class="popup__field" id="bundleNameField" hidden>Bundle name
+						<input class="popup__input" id="bundleName" type="text" autocomplete="off" aria-describedby="bundleActionStatus" required>
+					</label>
+					<div class="popup__bundle-color settings__small-text" id="bundleColor"></div>
+					<div class="popup__scope-grid">
+						<label class="popup__field">Match host
+							<select class="popup__select" id="bundleHostScope" aria-describedby="bundleRulePreview"></select>
+						</label>
+						<label class="popup__field">Match path
+							<select class="popup__select" id="bundlePathScope" aria-describedby="bundleRulePreview"></select>
+						</label>
+					</div>
+					<code class="popup__rule-preview" id="bundleRulePreview"></code>
+					<div class="settings__small-text" id="bundleActionStatus" role="status" aria-live="polite"></div>
+					<button class="button button--primary" id="applyBundleAction" type="button">Add rule</button>
+					<div class="popup__bundle-rules">
+						<label class="popup__field">Saved rules
+							<select class="popup__select popup__rule-list" id="bundleRuleSelect" size="4" aria-describedby="bundleActionStatus"></select>
+						</label>
+						<button class="button button--danger-secondary" id="removeBundleAction" type="button">Remove selected rule</button>
+					</div>
+					<button class="button button--link popup__bundle-settings" id="openBundleSettings" type="button">Edit bundle details in Settings</button>
+				</div>
+			</details>
+
 			<details class="popup__section popup__section--more">
-				<summary class="popup__section-summary">More actions</summary>
+				<summary class="popup__section-summary">Window actions</summary>
 				<div class="popup__section-content">
 					<button
 						class="button button--full-width button--danger"
@@ -262,10 +251,6 @@
 				</div>
 			</details>
 		</main>
-
-		<footer class="settings__small-text popup__description--muted">
-			Groups tabs by domain. No network calls.
-		</footer>
 
 		<script type="module" src="index.js"></script>
 	</body>

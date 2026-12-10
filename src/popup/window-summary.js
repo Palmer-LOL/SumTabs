@@ -18,10 +18,10 @@ export async function initWindowSummary({
 			};
 		}
 
-		const statusSection = documentRef.getElementById("statusCard");
+		const bundleSection = documentRef.getElementById("bundleActionsCard");
 		const actionsContent = documentRef.getElementById("windowActionsContent");
 		const summary = actionsContent?.querySelector(".popup__window-summary");
-		if (!statusSection || !actionsContent || !summary) return null;
+		if (!bundleSection || !actionsContent || !summary) return null;
 
 		const summaryNote = summary.nextElementSibling;
 		const embeddedHeading = actionsContent.querySelector(
@@ -40,7 +40,7 @@ export async function initWindowSummary({
 			></div>
 		`;
 
-		statusSection.insertAdjacentElement("afterend", section);
+		bundleSection.insertAdjacentElement("afterend", section);
 		const content = section.querySelector("#windowSummaryContent");
 		content.appendChild(summary);
 		if (summaryNote?.classList.contains("settings__small-text")) {

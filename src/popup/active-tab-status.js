@@ -30,14 +30,14 @@ function getExplanation(tab, grouping) {
 
 	switch (grouping.reason) {
 		case "custom-bundle-grouping":
-			return `This tab is grouped under the custom bundle ${grouping.identity}.`;
+			return "Matched a custom bundle.";
 		case "exact-host-separation":
-			return `This tab is separate because ${grouping.hostname} is set to stay separate.`;
+			return "An exact-host rule keeps this hostname separate.";
 		case "multipart-suffix-separation":
-			return `This tab is separate because ${grouping.matchedSuffix} is set to treat subdomains independently.`;
+			return `Subdomains of ${grouping.matchedSuffix} are grouped separately.`;
 		case "default-root-domain-grouping":
 		default:
-			return `This tab is grouped with ${grouping.displayGroupingLabel} by default.`;
+			return "";
 	}
 }
 

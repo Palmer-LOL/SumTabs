@@ -274,7 +274,7 @@ test("keeps a real popup ignore toggle queued after the popup closes", async ({ 
   `);
   await popupPage.reload();
   await expect(popupPage.locator("#activeHostname")).toHaveText(targetHostname);
-  await popupPage.getByText("Change how this site is handled").click();
+  await popupPage.getByText("Site rules", { exact: true }).click();
   const popupIgnoreToggle = popupPage.getByRole("checkbox", { name: `Ignore ${targetHostname}` });
   await expect(popupIgnoreToggle).toBeVisible();
 

@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "SumTabs",
-	"version": "0.35.1",
+	"version": "0.36.0",
 	"description": "Automatically groups tabs by domain",
 	"icons": {
 		"16": "assets/icons/16.png",

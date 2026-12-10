@@ -12,11 +12,10 @@
 	<body class="page settings">
 		<div class="settings__shell">
 			<header class="settings__header">
-				<h1 class="settings__title">SumTabs Settings</h1>
-				<p class="settings__intro">
-					Configure how SumTabs groups and organizes tabs. Changes are
-					applied only after you select <strong>Save changes</strong>.
-				</p>
+				<h1 class="settings__title">
+					<img class="brand-icon" src="../../assets/icons/48.png" width="34" height="34" alt="" />
+					SumTabs Settings
+				</h1>
 			</header>
 
 			<main class="settings__sections">
@@ -27,8 +26,7 @@
 								>Grouping behavior</span
 							>
 							<span class="settings__section-summary"
-								>Choose when groups form and how managed groups
-								behave.</span
+								>Tab threshold, group placement, and collapse</span
 							>
 						</span>
 					</summary>
@@ -137,107 +135,10 @@
 					<summary class="disclosure-card__summary">
 						<span>
 							<span class="settings__section-title"
-								>Appearance</span
-							>
-							<span class="settings__section-summary"
-								>Follow the system theme or choose a local light
-								or dark preference.</span
-							>
-						</span>
-					</summary>
-					<div
-						class="disclosure-card__content settings__section-content"
-					>
-						<fieldset
-							class="theme-picker"
-							aria-describedby="themePreferenceHelp themePreferenceStatus"
-						>
-							<legend class="theme-picker__legend">Theme</legend>
-							<div class="theme-picker__options">
-								<label class="theme-option">
-									<input
-										class="theme-option__input"
-										type="radio"
-										name="themePreference"
-										value="system"
-									/>
-									<span class="theme-option__copy">
-										<span class="theme-option__title"
-											>System</span
-										>
-										<span class="theme-option__description"
-											>Match the operating system and
-											update automatically when it
-											changes.</span
-										>
-									</span>
-								</label>
-
-								<label class="theme-option">
-									<input
-										class="theme-option__input"
-										type="radio"
-										name="themePreference"
-										value="light"
-									/>
-									<span class="theme-option__copy">
-										<span class="theme-option__title"
-											>Light</span
-										>
-										<span class="theme-option__description"
-											>Always use the light SumTabs
-											interface on this browser
-											profile.</span
-										>
-									</span>
-								</label>
-
-								<label class="theme-option">
-									<input
-										class="theme-option__input"
-										type="radio"
-										name="themePreference"
-										value="dark"
-									/>
-									<span class="theme-option__copy">
-										<span class="theme-option__title"
-											>Dark</span
-										>
-										<span class="theme-option__description"
-											>Always use the dark SumTabs
-											interface on this browser
-											profile.</span
-										>
-									</span>
-								</label>
-							</div>
-							<div
-								class="settings__help-text"
-								id="themePreferenceHelp"
-							>
-								Appearance changes apply immediately and are
-								stored only in this browser profile. They are
-								not included in the Save changes workflow.
-							</div>
-							<div
-								class="theme-picker__status"
-								id="themePreferenceStatus"
-								role="status"
-								aria-live="polite"
-							></div>
-						</fieldset>
-					</div>
-				</details>
-
-				<details class="disclosure-card settings__section">
-					<summary class="disclosure-card__summary">
-						<span>
-							<span class="settings__section-title"
 								>Site separation rules</span
 							>
 							<span class="settings__section-summary"
-								>Keep selected hostnames or whole subdomain
-								families in separate groups.</span
+								>Ignored hosts and subdomain exceptions</span
 							>
 						</span>
 					</summary>
@@ -338,8 +239,7 @@
 								>Custom bundles</span
 							>
 							<span class="settings__section-summary"
-								>Group related sites together even when they use
-								different domains.</span
+								>Bundle names, rules, and colors</span
 							>
 						</span>
 					</summary>
@@ -361,10 +261,6 @@
 							<h2 class="bundle-editor__empty-title">
 								No custom bundles yet
 							</h2>
-							<p class="settings__help-text">
-								Bundles let unrelated sites share one managed
-								tab group.
-							</p>
 							<button
 								class="button button--primary"
 								type="button"
@@ -532,11 +428,62 @@
 					<summary class="disclosure-card__summary">
 						<span>
 							<span class="settings__section-title"
+								>Appearance</span
+							>
+							<span class="settings__section-summary"
+								>System, light, or dark theme</span
+							>
+						</span>
+					</summary>
+					<div
+						class="disclosure-card__content settings__section-content"
+					>
+						<fieldset
+							class="theme-picker"
+							aria-describedby="themePreferenceHelp themePreferenceStatus"
+						>
+							<legend class="theme-picker__legend">Theme</legend>
+							<div class="theme-picker__options">
+								<label class="theme-option">
+									<input class="theme-option__input" type="radio"
+										name="themePreference" value="system" />
+									<span class="theme-option__title">System</span>
+								</label>
+								<label class="theme-option">
+									<input class="theme-option__input" type="radio"
+										name="themePreference" value="light" />
+									<span class="theme-option__title">Light</span>
+								</label>
+								<label class="theme-option">
+									<input class="theme-option__input" type="radio"
+										name="themePreference" value="dark" />
+									<span class="theme-option__title">Dark</span>
+								</label>
+							</div>
+							<div
+								class="settings__help-text"
+								id="themePreferenceHelp"
+							>
+								Applies immediately to this browser profile.
+							</div>
+							<div
+								class="theme-picker__status"
+								id="themePreferenceStatus"
+								role="status"
+								aria-live="polite"
+							></div>
+						</fieldset>
+					</div>
+				</details>
+
+				<details class="disclosure-card settings__section">
+					<summary class="disclosure-card__summary">
+						<span>
+							<span class="settings__section-title"
 								>Advanced behavior</span
 							>
 							<span class="settings__section-summary"
-								>Control how temporary browser URLs are handled
-								while tabs load.</span
+								>Startup URLs, backup, and defaults</span
 							>
 						</span>
 					</summary>
@@ -608,8 +555,7 @@
 								>Privacy and permissions</span
 							>
 							<span class="settings__section-summary"
-								>What SumTabs can access and where its settings
-								are stored.</span
+								>Tab access and settings storage</span
 							>
 						</span>
 					</summary>

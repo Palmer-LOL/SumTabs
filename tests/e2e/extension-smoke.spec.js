@@ -20,10 +20,11 @@ test("loads the popup page modules and core controls inside the extension origin
   await expect(popupPage.getByRole("button", { name: "Open settings" })).toBeVisible();
   await expect(popupPage.getByRole("button", { name: "Reapply rules to open tabs" })).toBeVisible();
   await expect(popupPage.locator("#popupFeedback")).toHaveAttribute("role", "status");
-  await expect(popupPage.getByText("Current tab", { exact: true })).toBeVisible();
+  const currentTab = popupPage.getByRole("region", { name: "Current tab" });
+  await expect(currentTab).toBeVisible();
   await expect(popupPage.getByText("Custom bundles", { exact: true })).toBeVisible();
   await expect(popupPage.getByText("Current window", { exact: true })).toBeVisible();
-  await expect(popupPage.getByText("More actions", { exact: true })).toBeVisible();
+  await expect(popupPage.getByText("Window actions", { exact: true })).toBeVisible();
   await expect(popupPage.getByRole("checkbox", { name: "Ignore this hostname", includeHidden: true })).toBeAttached();
   for (const id of [
     "bundleActionsCard",
@@ -43,7 +44,7 @@ test("loads the popup page modules and core controls inside the extension origin
   const sectionIds = await popupPage
     .locator(".popup__sections > .popup__section")
     .evaluateAll((sections) => sections.map((section) => section.id));
-  expect(sectionIds.slice(0, 2)).toEqual(["statusCard", "windowSummarySection"]);
+  expect(sectionIds).toEqual(["quickActionsCard", "bundleActionsCard", "windowSummarySection", "windowActionsSection"]);
 
   const currentWindowSection = popupPage.locator("#windowSummarySection");
   const moreActionsSection = popupPage.locator("#windowActionsSection");
@@ -55,5 +56,7 @@ test("loads the popup page modules and core controls inside the extension origin
   await expect(closeAllUnpinnedTabs).toHaveAccessibleName(
     /^(?:Close all \d+ unpinned tabs?|No unpinned tabs to close)$/,
   );
+  await expect(currentTab.locator("#activeHostname")).toBeVisible();
+  await expect(currentTab.locator("#groupingTarget")).toBeVisible();
   expect(pageErrors, "popup page should not throw uncaught page errors while loading directly").toEqual([]);
 });
